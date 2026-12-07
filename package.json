@@ -1,0 +1,41 @@
+{
+  "name": "starterkit-codesign-live-canvas-ts-web",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "description": "A CoDesign SDK starter kit: CE.SDK’s editor with a chat beside it, where a design agent edits the design the person sees. The agent runs in the page on the editor’s own engine; a small Node backend holds the CoDesign license key.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:server": "vite build --config server/vite.config.ts",
+    "start": "node --env-file-if-exists=.env server/dist/serve.mjs",
+    "preview": "vite preview",
+    "check": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@cesdk/cesdk-js": "1.87.0",
+    "@cesdk/engine": "1.87.0",
+    "@earendil-works/pi-agent-core": "^0.87.1",
+    "@earendil-works/pi-ai": "^0.87.1",
+    "@imgly/codesign-sdk": "1.87.1-rc.0",
+    "dompurify": "3.4.16",
+    "marked": "18.0.11"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "typescript": "5.9.3",
+    "vite": "^6.4.5"
+  },
+  "engines": {
+    "node": ">=22.9"
+  },
+  "keywords": [
+    "cesdk",
+    "codesign",
+    "design-agent",
+    "starter-kit",
+    "ai-agent",
+    "design-editor"
+  ],
+  "license": "SEE LICENSE IN LICENSE.md"
+}

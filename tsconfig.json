@@ -1,0 +1,16 @@
+{
+  // The page, its backend (server/) and the Vite configs.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "inlineSources": false,
+    "types": ["node", "vite/client"]
+  },
+  "include": ["src", "server", "vite", "vite.config.ts"]
+}

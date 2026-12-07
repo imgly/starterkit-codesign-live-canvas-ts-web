@@ -1,0 +1,13 @@
+# Natural Earth downloads for the map tiles (vite/map-tiles.ts)
+.cache/
+node_modules/
+dist/
+.env
+.env.*
+!.env.template
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+.DS_Store

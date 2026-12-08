@@ -1,5 +1,7 @@
 // What the chat says the agent is doing, in place of a tool's name.
 
+import type { AgentEvent } from '../../shared/src/protocol.js';
+
 export const DOING = 'Working on it';
 
 const UPPER_FORMATS = new Set([
@@ -44,6 +46,11 @@ export function captionFor(
     default:
       return DOING;
   }
+}
+
+/** The model's notes beside its tool calls stay out of the chat: the person reads its replies and the steps. */
+export function shownInChat(event: AgentEvent): boolean {
+  return event.type !== 'message' || event.interim !== true;
 }
 
 /** Guide reads show in the live line only; the finished steps list what changed or was looked at. */

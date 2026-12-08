@@ -1,4 +1,4 @@
-// "Your designs": a page of tiles over the editor, as the CoDesign app's library shows designs. The page owns the data.
+// "Your designs": a page of tiles over the editor, one per design kept in this browser. The page owns the data.
 
 import { ICONS } from './chat/captions.js';
 import { dateLabel, newestFirst, type DesignTile } from './designs.js';

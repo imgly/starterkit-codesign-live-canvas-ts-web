@@ -55,7 +55,12 @@ export function assistantEvents(message: {
     .flatMap((part) => (part.type === 'text' ? [part.text] : []))
     .join('')
     .trim();
-  if (text !== '') events.push({ type: 'message', text });
+  if (text !== '')
+    events.push(
+      message.content.some((part) => part.type === 'toolCall')
+        ? { type: 'message', text, interim: true }
+        : { type: 'message', text }
+    );
   if (message.stopReason === 'error') {
     events.push({
       type: 'error',
@@ -119,9 +124,7 @@ export function historyEvents(messages: readonly unknown[]): AgentEvent[] {
       return [
         ...assistantEvents({
           role: 'assistant',
-          content: content.filter(
-            (p) => p.type !== 'toolCall'
-          ) as AssistantMessage['content'],
+          content: content as AssistantMessage['content'],
           ...(stopReason !== undefined ? { stopReason } : {}),
           ...(errorMessage !== undefined ? { errorMessage } : {})
         }),

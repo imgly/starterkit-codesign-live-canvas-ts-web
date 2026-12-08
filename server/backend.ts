@@ -27,8 +27,6 @@ export interface BackendOptions {
   gatewayURL?: string;
   /** IMG.LY's licence service, default `https://api.img.ly`. */
   apiURL?: string;
-  /** Lets a trial key's grant, which carries the key, through on localhost: local development only. */
-  allowTrialGrant?: boolean;
   /** The page's origins, when a proxy in front rewrites the host. Default: any origin on the request's own host. */
   origins?: string[];
   /** How long a charge or a grant may take before it is refused. Default 30 s. */
@@ -253,15 +251,9 @@ export function createBackend(
       );
       return refuse(502, 'The license was not accepted.');
     }
-    const local = isLocalRequest(request);
-    // A trial key's grant carries the key itself, and the page, the model's code included, reads the grant.
-    if (
-      claims.text.includes(opts.key) &&
-      !(opts.allowTrialGrant === true && local)
-    ) {
-      console.error(
-        'backend: refused a grant that carries the license key (a trial key?)'
-      );
+    // The page, the model's code included, reads the grant, so the key must not be in it.
+    if (claims.text.includes(opts.key)) {
+      console.error('backend: refused a grant that carries the license key');
       return refuse(500, 'This license cannot be handed to a browser.');
     }
     return Response.json({ license, expiresAt: claims.exp * 1000 });

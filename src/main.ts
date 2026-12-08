@@ -10,7 +10,8 @@ import {
 import { historyEvents } from '../shared/src/runner/events.js';
 
 import { endedOnModelError, readableError } from './chat/errors.js';
-import { ICONS, sizeLabel } from './chat/captions.js';
+import { ICONS, shownInChat, sizeLabel } from './chat/captions.js';
+import { isolationFrom } from './isolation.js';
 import {
   ChatView,
   type DesignCard,
@@ -225,9 +226,8 @@ async function start(): Promise<void> {
     });
   await newScene();
 
-  // The agent's edit code runs in the page by default; `?isolation=standard` runs it in a sandboxed frame.
-  const isolation =
-    params.get('isolation') === 'standard' ? 'standard' : 'none';
+  // The agent's edit code runs in the page by default; `?isolation=worker` or `?isolation=standard` moves it out.
+  const isolation = isolationFrom(params.get('isolation'));
   const edits = {
     isolation,
     scope: { liveCanvas: { drawMap: drawMapFor(engine, () => uploads()) } }
@@ -361,7 +361,7 @@ async function start(): Promise<void> {
             break;
           }
           case 'message':
-            void turn?.message(event.text);
+            if (shownInChat(event)) void turn?.message(event.text);
             break;
           case 'error':
             if (!stopping)
@@ -375,11 +375,17 @@ async function start(): Promise<void> {
   const replayChat = (messages: readonly unknown[] | undefined) => {
     if (messages === undefined || messages.length === 0) return;
     chat.replay(
-      historyEvents(messages).map((e) => {
-        if (e.type !== 'user' || e.text === undefined) return e;
-        const { text, style } = splitTurnText(e.text);
-        return { ...e, text, ...(typeof style === 'string' ? { style } : {}) };
-      })
+      historyEvents(messages)
+        .filter(shownInChat)
+        .map((e) => {
+          if (e.type !== 'user' || e.text === undefined) return e;
+          const { text, style } = splitTurnText(e.text);
+          return {
+            ...e,
+            text,
+            ...(typeof style === 'string' ? { style } : {})
+          };
+        })
     );
   };
   agent = newAgent(restored?.messages);
@@ -891,7 +897,7 @@ async function start(): Promise<void> {
     debug &&
     (import.meta.env.DEV || import.meta.env.VITE_LIVE_CANVAS_PROBES === '1')
   ) {
-    // Probes for the scripted checks in imgly/checks/: drive the page without a model. Beside `drawMap`, which edits call.
+    // Probes for scripted checks: drive the page without a model. Beside `drawMap`, which edits call.
     const page = window as unknown as { liveCanvas?: object };
     page.liveCanvas = {
       ...page.liveCanvas,

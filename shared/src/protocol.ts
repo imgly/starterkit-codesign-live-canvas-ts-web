@@ -9,7 +9,8 @@ export type AgentEvent =
   /** `uri`: a `data:` uri of the image, or a link where the runner's hosting kept it. */
   | { type: 'preview'; tool: string; uri: string }
   | { type: 'cost'; usd: number }
-  | { type: 'message'; text: string }
+  /** `interim`: the model wrote it beside its tool calls, on the way to its reply. */
+  | { type: 'message'; text: string; interim?: true }
   | { type: 'error'; message: string };
 
 export interface TurnReport {

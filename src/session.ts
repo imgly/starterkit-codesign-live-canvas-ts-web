@@ -82,7 +82,7 @@ export async function openOneDesign(
     conversation: 'live-canvas',
     executors: executor,
     plugins: [],
-    // The judge loop records its verdict, as in the App: edits clear it, and `export` notes a design it does not cover.
+    // The judge loop records its verdict: edits clear it, and `export` notes a design it does not cover.
     scorecard: true,
     // asset_generate: a generated image is kept by the uploads source, like a photo the person added.
     gateway: {

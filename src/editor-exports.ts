@@ -33,7 +33,7 @@ export const downloadBytes: Deliver = (bytes, mimeType, fileName) => {
 /** Call after the editor plugin: it registers `exportDesign`, `exportScene` and CE.SDK's own `saveScene` on CE.SDK's own, uncharged export. */
 export function chargeEditorExports(
   cesdk: CreativeEditorSDK,
-  page: () => EditorHost | undefined,
+  page: () => Pick<EditorHost, 'title' | 'codesign'> | undefined,
   deliver: Deliver = downloadBytes
 ): void {
   const fail = (err: unknown) => {

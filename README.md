@@ -27,6 +27,8 @@ npm run dev                # http://localhost:5199
 
 With pnpm: `pnpm install` and `pnpm dev`.
 
+npm 11 may say it skipped install scripts; the kit does not need them.
+
 `npm run dev` starts the page and the **backend** on one origin. The backend is your server: it holds the CoDesign
 license key and adds it to what the page sends to IMG.LY. The editor asks it for a short-lived license
 (`/metering/grant`), so the page carries no key. In development it signs every request in as one local person

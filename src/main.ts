@@ -12,6 +12,7 @@ import { historyEvents } from '../shared/src/runner/events.js';
 import { endedOnModelError, readableError } from './chat/errors.js';
 import { ICONS, shownInChat, sizeLabel } from './chat/captions.js';
 import { isolationFrom } from './isolation.js';
+import { keepArchiveResources } from './open-archive.js';
 import {
   ChatView,
   type DesignCard,
@@ -31,7 +32,12 @@ import {
   saveTile,
   type SavedDesign
 } from './persist.js';
-import { designKey, designName, hasUserMessage } from './designs.js';
+import {
+  designKey,
+  designName,
+  hasUserMessage,
+  headlineOf
+} from './designs.js';
 import { designsOverview } from './overview.js';
 import { fileNameFor } from './file-name.js';
 import { watchModelCalls } from './model-calls.js';
@@ -59,7 +65,11 @@ import {
 } from './skills.js';
 import { stylePicker } from './style-picker.js';
 import { bindThemeSwitch } from './theme.js';
-import { UPLOAD_SCHEME, type ChatUploads } from './uploads.js';
+import {
+  UPLOAD_SCHEME,
+  uploadSchemePlugin,
+  type ChatUploads
+} from './uploads.js';
 import { composerFiles } from './attach.js';
 import { splitAttachments, withAttachments } from './chat/attachments.js';
 import { splitSelection, withSelection } from './chat/selection.js';
@@ -247,15 +257,34 @@ async function start(): Promise<void> {
       edits
     );
   };
-  /** The design's headline, for a download's name: its largest text. */
+  /** A page's size as the card says it, in pixels for a screen design the scene keeps in mm. */
+  const pageSize = (width: number, height: number): string => {
+    const scene = engine.scene.get();
+    const dpi =
+      scene === null ? undefined : engine.block.getFloat(scene, 'scene/dpi');
+    return sizeLabel(width, height, engine.scene.getDesignUnit(), dpi);
+  };
+  /** The design's headline, for its name and a download's: the first page's largest text. */
   const headline = (): string | undefined => {
-    const texts = engine.block.findByType('text');
-    const size = (b: number) =>
-      Math.max(0, ...engine.block.getTextFontSizes(b));
-    const block = [...texts].sort((x, y) => size(y) - size(x))[0];
-    return block === undefined
-      ? undefined
-      : engine.block.getString(block, 'text/text');
+    const pages = engine.scene.getPages();
+    const pageOf = (block: number): number => {
+      for (
+        let p = engine.block.getParent(block);
+        p !== null;
+        p = engine.block.getParent(p)
+      ) {
+        const at = pages.indexOf(p);
+        if (at !== -1) return at;
+      }
+      return pages.length;
+    };
+    return headlineOf(
+      engine.block.findByType('text').map((block) => ({
+        text: engine.block.getString(block, 'text/text'),
+        size: Math.max(0, ...engine.block.getTextFontSizes(block)),
+        page: pageOf(block)
+      }))
+    );
   };
   const pageEmpty = (): boolean => {
     const first = engine.scene.getPages()[0];
@@ -269,6 +298,8 @@ async function start(): Promise<void> {
   };
   let restored = saved;
   let design: Awaited<ReturnType<typeof open>>;
+  // Before the kept scene loads, so its uploaded photos resolve on the first fetch.
+  await engine.addPlugin(uploadSchemePlugin());
   try {
     design = await open(saved?.scene);
   } catch (err) {
@@ -317,7 +348,7 @@ async function start(): Promise<void> {
       });
     return {
       ...(thumbnail !== undefined ? { thumbnail } : {}),
-      size: sizeLabel(width, height, engine.scene.getDesignUnit())
+      size: pageSize(width, height)
     };
   };
 
@@ -444,14 +475,19 @@ async function start(): Promise<void> {
   /** The design's name for the editor's title and a download; none while the page is empty. */
   const designTitle = (): string | undefined => {
     try {
-      return pageEmpty() ? undefined : headline()?.trim() || undefined;
+      const text = pageEmpty() ? undefined : headline()?.trim();
+      return text ? designName(text, []) : undefined;
     } catch (err) {
       console.warn('live canvas: the design has no readable title now', err);
       return undefined;
     }
   };
   // The File menu's exports are billed, and made from what is on the canvas now.
-  editor.connect({ title: designTitle, codesign: () => design.codesign });
+  editor.connect({
+    title: designTitle,
+    codesign: () => design.codesign,
+    openFile: () => pickArchive()
+  });
 
   /** The open design's tile for the overview: its name, last change, size and a picture. A blank design gets none. */
   const keepTile = async () => {
@@ -462,7 +498,7 @@ async function start(): Promise<void> {
     if (page === undefined) return;
     const width = engine.block.getWidth(page);
     const height = engine.block.getHeight(page);
-    const size = sizeLabel(width, height, engine.scene.getDesignUnit());
+    const size = pageSize(width, height);
     const title = designName(designTitle(), messages);
     const savedAt = changedAt;
     // 320 px on the longer side: a tile at up to 2× density.
@@ -756,9 +792,11 @@ async function start(): Promise<void> {
   stopButton.addEventListener('click', stop);
 
   /** Leaves the open design, kept with its tile, for the design `id`: a kept one, or a new one without `saved`. */
+  /** `archive`: a `.imgly` file to open as this new design. */
   const enter = async (
     id: string,
-    saved: SavedDesign | undefined
+    saved: SavedDesign | undefined,
+    archive?: File
   ): Promise<boolean> => {
     if (busy) return false;
     try {
@@ -776,7 +814,8 @@ async function start(): Promise<void> {
       await saving;
       await keepTile();
       left = await canvasScene();
-      if (saved === undefined) await newScene();
+      if (archive !== undefined) await loadArchive(archive);
+      else if (saved === undefined) await newScene();
       else await engine.scene.loadFromString(saved.scene);
       deselectAll(engine);
       selection?.take();
@@ -787,7 +826,8 @@ async function start(): Promise<void> {
       agent = newAgent(saved?.messages);
       chat.clear();
       replayChat(saved?.messages);
-      // The next call saves it as the design's new version.
+      // The next call saves it as the design's new version; an opened file is kept now, so Your designs lists it.
+      if (archive !== undefined) await save();
       ok = true;
     } catch (err) {
       // The design that was open stays open; the one that failed stays kept, to try again.
@@ -796,9 +836,11 @@ async function start(): Promise<void> {
         deselectAll(engine);
       }
       chat.error(
-        saved === undefined
-          ? `A new design could not be started: ${readableError(String(err))}`
-          : `The design could not be opened: ${readableError(String(err))}`
+        archive !== undefined
+          ? `${archive.name} could not be opened as a design: ${readableError(String(err))}`
+          : saved === undefined
+            ? `A new design could not be started: ${readableError(String(err))}`
+            : `The design could not be opened: ${readableError(String(err))}`
       );
     } finally {
       try {
@@ -812,6 +854,31 @@ async function start(): Promise<void> {
       editor.fit();
     }
     return ok;
+  };
+
+  /** A `.imgly` file on the canvas, its images and fonts kept so the design survives a reload. */
+  const loadArchive = async (file: File) => {
+    const kept = uploads();
+    if (kept === undefined) throw new Error('this browser cannot keep files');
+    const url = URL.createObjectURL(file);
+    try {
+      await engine.scene.loadFromArchiveURL(url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+    await keepArchiveResources(engine, (bytes, mimeType) =>
+      kept.keepFile(bytes, mimeType)
+    );
+  };
+  const pickArchive = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.imgly';
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (file !== undefined) void enter(crypto.randomUUID(), undefined, file);
+    });
+    input.click();
   };
 
   // --- your designs ------------------------------------------------------------------------------------------------

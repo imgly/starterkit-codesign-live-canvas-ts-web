@@ -58,6 +58,27 @@ async function sizeOf(
   }
 }
 
+/** The editor resolves a kept upload's uri from the first load on, before the session adds its sources: a reloaded design's photos. */
+export function uploadSchemePlugin(): EnginePlugin {
+  return {
+    name: `${UPLOADS_PLUGIN}.scheme`,
+    version: '1',
+    async initialize({ engine }) {
+      const cache = await caches.open(CACHE);
+      const prefix = `${UPLOAD_SCHEME}:`;
+      engine.editor.setURIResolverAsync(async (uri, fallback) => {
+        if (!uri.startsWith(prefix)) return fallback(uri);
+        const kept = await cache.match(
+          keyOf(decodeURIComponent(uri.slice(prefix.length)))
+        );
+        return kept === undefined
+          ? fallback(uri)
+          : URL.createObjectURL(await kept.blob());
+      });
+    }
+  };
+}
+
 /** The source each engine got: a second session on that engine adds the same one again, so the session sees it. */
 const added = new WeakMap<object, object>();
 
@@ -67,6 +88,8 @@ export interface ChatUploads {
   /** The date and position kept for an upload's uri; none for any other uri. */
   facts(uri: string): Promise<PhotoFacts>;
   getSupportedMimeTypes(): string[];
+  /** Keeps a file a design needs (an opened archive's image or font) without listing it; answers its uri. */
+  keepFile(bytes: Uint8Array, mimeType: string): Promise<string>;
 }
 
 /** The plugin, and the page's own door to the library it set up; none until it ran. */
@@ -252,6 +275,14 @@ export function uploadsPlugin(): EnginePlugin & {
               height: opts.height
             }
           ),
+        async keepFile(bytes: Uint8Array, mimeType: string) {
+          const id = `file-${crypto.randomUUID()}`;
+          await cache.put(
+            keyOf(id),
+            new Response(new Blob([bytes as BlobPart], { type: mimeType }))
+          );
+          return own(id);
+        },
         /** An image attached in the chat: kept like an upload. */
         attach: (file: File) =>
           store(file, `chat-${crypto.randomUUID()}`, file.name),

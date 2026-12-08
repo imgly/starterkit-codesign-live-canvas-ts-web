@@ -27,6 +27,19 @@ export function cardRange(base: string) {
 
 const MAX_NAME = 60;
 
+/** The name's text: the largest text of the first page that has any; `page` is the page's index. */
+export function headlineOf(
+  texts: ReadonlyArray<{ text: string; size: number; page: number }>
+): string | undefined {
+  const first = Math.min(...texts.map((t) => t.page));
+  const pick = texts
+    .filter((t) => t.page === first)
+    .reduce<
+      (typeof texts)[number] | undefined
+    >((best, t) => (best === undefined || t.size > best.size ? t : best), undefined);
+  return pick?.text;
+}
+
 /** The design's largest text, else its first brief as the person typed it, else "Untitled design". */
 export function designName(
   headline: string | undefined,
@@ -38,7 +51,10 @@ export function designName(
       ? splitSelection(splitAttachments(splitTurnText(first.text).text).text)
           .text
       : '';
-  const name = (headline?.trim() || brief).replace(/\s+/g, ' ').trim();
+  const name = (headline?.trim() || brief)
+    .replace(/\s+/g, ' ')
+    .replace(/[\s,.;:·–—-]+$/, '')
+    .trim();
   if (name === '') return 'Untitled design';
   return name.length <= MAX_NAME
     ? name

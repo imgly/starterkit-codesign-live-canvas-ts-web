@@ -64,8 +64,31 @@ const UNITS: Record<string, string> = {
   Inch: 'in'
 };
 
-/** A page's size as a person reads it: whole pixels, millimetres and inches to one decimal. */
-export function sizeLabel(width: number, height: number, unit: string): string {
+const PER_INCH: Record<string, number> = { Millimeter: 25.4, Inch: 1 };
+
+/** Whether a print-unit size is a whole pixel size at `dpi` and no round print size: a screen design kept in mm or in. */
+function pixelSized(sides: number[], unit: string, dpi: number): boolean {
+  const perInch = PER_INCH[unit];
+  if (perInch === undefined) return false;
+  const near = (v: number, step: number) =>
+    Math.abs(v / step - Math.round(v / step)) < 0.01;
+  return (
+    sides.every((v) => near((v / perInch) * dpi, 1)) &&
+    !sides.every((v) => near(v, 0.1))
+  );
+}
+
+/** A page's size as a person reads it: whole pixels, millimetres and inches to one decimal; with `dpi`, a screen design in pixels. */
+export function sizeLabel(
+  width: number,
+  height: number,
+  unit: string,
+  dpi?: number
+): string {
+  if (dpi !== undefined && pixelSized([width, height], unit, dpi)) {
+    const px = (v: number) => Math.round((v / PER_INCH[unit]!) * dpi);
+    return `${px(width)} × ${px(height)} px`;
+  }
   const short = UNITS[unit] ?? unit.toLowerCase();
   const n = (v: number) =>
     short === 'px' ? String(Math.round(v)) : String(Math.round(v * 10) / 10);

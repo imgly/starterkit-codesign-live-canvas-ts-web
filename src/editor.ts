@@ -33,12 +33,18 @@ export async function createEditor(
   const cesdk = await CreativeEditorSDK.create(host, {
     license,
     baseURL: ENGINE_BASE_URL,
-    // cesdk-workaround: issues/@cesdk/engine/01a238e9-ce21-75e5-9184-17c995987c47_export-worker-refuses-custom-scheme, issues/@cesdk/engine/01a1a0b9-6cb8-7e17-82eb-ddd748aa6043_export-worker-drops-closure-uri-resolver — the export Worker refuses an upload's own scheme and drops the resolver behind it, so exports render on the main thread.
+    // cesdk-workaround: the export Worker refuses an upload's own scheme and drops the resolver behind it, so exports render on the main thread.
     featureFlags: { exportWorker: false },
     ui: {
       baseURL: `https://cdn.img.ly/packages/imgly/cesdk-js/${CreativeEditorSDK.version}/assets/ui/`
     }
   });
+  // The executor asks whether video encodes; still designs only, so it asks without CE.SDK's dialog.
+  const encodes = cesdk.actions.get('video.encode.checkSupport');
+  if (encodes !== undefined)
+    cesdk.actions.register('video.encode.checkSupport', () =>
+      encodes({ dialog: false })
+    );
   // First, so a kept Dark never shows the editor light while its libraries load.
   await themeEditor(cesdk, host);
   await cesdk.addPlugin(new DesignEditorConfig());

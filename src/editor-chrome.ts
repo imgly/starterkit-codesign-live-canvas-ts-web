@@ -17,6 +17,8 @@ export interface EditorHost {
   title(): string | undefined;
   /** The design's session: its exports are made the way the agent's are. */
   codesign(): Pick<CoDesign, 'export'>;
+  /** Opens a `.imgly` file the person picks as a new design. */
+  openFile(): void;
 }
 
 interface ExportChoice {
@@ -157,11 +159,18 @@ export async function configureEditor(
       const { value: connected } = experimental.global(CONNECTED, false);
       builder.Dropdown('file', {
         label: 'File',
-        tooltip: 'Download the design',
+        tooltip: 'Open or download a design',
         isDisabled: !connected,
         children: ({ close }) => {
+          builder.Button('open-imgly', {
+            label: 'Open .imgly file…',
+            onClick: () => {
+              close();
+              page?.openFile();
+            }
+          });
           EXPORTS.forEach((group, i) => {
-            if (i > 0) builder.Separator(`export-separator-${i}`);
+            builder.Separator(`export-separator-${i}`);
             for (const choice of group)
               builder.Button(`export-${choice.format}`, {
                 label: choice.label,

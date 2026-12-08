@@ -687,11 +687,14 @@ function repeats(group: HTMLElement, line: HTMLElement): boolean {
   return before !== undefined && before.textContent === line.textContent;
 }
 
-/** Finished steps fold into one line the person can open; a single step stays as its caption. */
+/** Finished steps fold into one line the person can open; a single step stays as its caption, marked done. */
 function fold(group: HTMLElement): void {
   if (group.dataset.folded === 'yes') return;
   group.dataset.folded = 'yes';
   const lines = [...group.querySelectorAll<HTMLElement>('.step')];
+  // A lone step keeps its caption but shows it is done, unlike the live line beside a running step.
+  if (lines.length === 1)
+    lines[0]!.querySelector('.icon')?.replaceWith(icon(ICONS.check));
   if (lines.length < 2) return;
   const summary = el('button', 'step steps-summary');
   summary.type = 'button';

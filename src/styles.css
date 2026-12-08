@@ -286,6 +286,16 @@ button {
 }
 .prose button.choice:disabled {
   cursor: default;
+  opacity: 0.6;
+}
+.prose button.choice.option {
+  background: var(--bubble);
+  padding: 1px 8px;
+  border-radius: 6px;
+}
+.prose button.choice.option:hover:not(:disabled),
+.prose button.choice.option:focus-visible {
+  background: var(--line);
 }
 .prose a {
   color: inherit;

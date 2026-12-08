@@ -129,20 +129,22 @@ the person sees:
 ```ts
 const executor = browserExecutor({
   engine: cesdk.engine, // the editor's engine: the agent edits the canvas
+  // every export is charged through your backend
   metering: {
     baseURL: meteringProxyURL(origin),
-    bearer: async () => PROXY_BEARER
-  }, // every export is charged through your backend
+    bearer: async () => 'any-string' // any value: your backend replaces it with the key
+  },
   isolation: edits.isolation // 'none', 'worker' or 'standard', from ?isolation=
 });
 const codesign = prepareCoDesign({
   conversation: 'live-canvas',
   executors: executor,
   plugins: [],
+  // model calls and generated images, through your backend
   gateway: {
     baseURL: gatewayProxyURL(origin),
-    bearer: async () => PROXY_BEARER
-  } // model calls and generated images, through your backend
+    bearer: async () => 'any-string' // any value: your backend replaces it with the key
+  }
 });
 ```
 
@@ -155,7 +157,7 @@ const agent = createDesignAgent({
   instructions: `${prefix(unit)}\n\n${design.codesign.instructions}`, // the kit's own lines first
   gatewayBaseURL: gatewayProxyURL(location.origin),
   model,
-  getApiKey: async () => PROXY_BEARER, // the placeholder the backend replaces with the key
+  getApiKey: async () => 'any-string', // any value: your backend replaces it with the key
   onEvent // tool calls, results and replies, for the chat
 });
 
@@ -163,11 +165,13 @@ await agent.prompt(text, model); // one turn
 engine.editor.addUndoStep(); // the whole turn is one step of the editor's Undo
 ```
 
+The kit keeps this string in `PROXY_BEARER` (`shared/src/config.ts`).
+
 `@imgly/codesign-sdk/browser` is a preview API: it may change between releases.
 
-`PROXY_BEARER` is a placeholder: the backend replaces it with the key. Here it stays a placeholder, because the
-backend knows the person from the sign-in cookie. If your sign-in uses tokens, return the person's session token
-instead, and check it in `userOf` (`server/sign-in.ts`): the backend asks `userOf` before it adds the key.
+The kit's backend knows the person from the sign-in cookie, so the string can be anything. If your sign-in uses
+tokens, return the person's session token instead, and check it in `userOf` (`server/sign-in.ts`): the backend asks
+`userOf` before it adds the key.
 
 | Piece                          | Here                                                                                 | In your product                                   |
 | ------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------- |

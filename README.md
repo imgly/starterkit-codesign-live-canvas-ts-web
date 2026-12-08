@@ -59,8 +59,8 @@ one style as an example:
 
 - **Photobook** (`skills/photobook/`): a square photobook of the person's own photos, in chapters by their dates and
   places, with a map page when the photos carry GPS, and an index of every photo. Every word on a page comes from a
-  photo or from what the person wrote. The first start downloads about 13 MB of public-domain map data (Natural
-  Earth) into `.cache/`; later starts reuse it.
+  photo or from what the person wrote. The first photobook with a map, or the first `npm run build`, downloads
+  about 13 MB of public-domain map data (Natural Earth) into `.cache/`; later runs reuse it.
 
 To add your own, create a folder under `skills/` with a `SKILL.md` that starts with a `name` and a `description`. It
 appears in the picker; no code changes. Keep the rules short, since they go with every message. `skills/README.md`
@@ -129,14 +129,20 @@ the person sees:
 ```ts
 const executor = browserExecutor({
   engine: cesdk.engine, // the editor's engine: the agent edits the canvas
-  metering: { baseURL: meteringProxyURL(origin), bearer }, // every export is charged through your backend
+  metering: {
+    baseURL: meteringProxyURL(origin),
+    bearer: async () => PROXY_BEARER
+  }, // every export is charged through your backend
   isolation: edits.isolation // 'none', 'worker' or 'standard', from ?isolation=
 });
 const codesign = prepareCoDesign({
   conversation: 'live-canvas',
   executors: executor,
   plugins: [],
-  gateway: { baseURL: gatewayProxyURL(origin), bearer } // model calls and generated images, through your backend
+  gateway: {
+    baseURL: gatewayProxyURL(origin),
+    bearer: async () => PROXY_BEARER
+  } // model calls and generated images, through your backend
 });
 ```
 
@@ -159,8 +165,9 @@ engine.editor.addUndoStep(); // the whole turn is one step of the editor's Undo
 
 `@imgly/codesign-sdk/browser` is a preview API: it may change between releases.
 
-`bearer` returns a placeholder. The backend drops it and adds the key. It knows who is signed in from your sign-in (a
-cookie, for example).
+`PROXY_BEARER` is a placeholder: the backend replaces it with the key. Here it stays a placeholder, because the
+backend knows the person from the sign-in cookie. If your sign-in uses tokens, return the person's session token
+instead, and check it in `userOf` (`server/sign-in.ts`): the backend asks `userOf` before it adds the key.
 
 | Piece                          | Here                                                                                 | In your product                                   |
 | ------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------- |

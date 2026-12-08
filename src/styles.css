@@ -276,6 +276,17 @@ button {
   padding: 1px 5px;
   border-radius: 6px;
 }
+.prose button.choice {
+  all: unset;
+  cursor: pointer;
+}
+.prose button.choice:hover:not(:disabled) code,
+.prose button.choice:focus-visible code {
+  background: var(--line);
+}
+.prose button.choice:disabled {
+  cursor: default;
+}
 .prose a {
   color: inherit;
   text-underline-offset: 3px;

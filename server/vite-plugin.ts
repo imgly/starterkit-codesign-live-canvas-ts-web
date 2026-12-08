@@ -25,7 +25,7 @@ export function backendPlugin(env: BackendEnv): Plugin {
   const local = { ...env, DEV_USER: env.DEV_USER || 'dev' };
   const handler = nodeHandler(backendFromEnv(local, CESDK_VERSION));
   const guard = (host: string | boolean | undefined) => {
-    const problem = localOnlyProblem(local, hostOf(host));
+    const problem = localOnlyProblem(local, hostOf(host), 'dev');
     if (problem !== undefined) throw new Error(problem);
   };
   return {

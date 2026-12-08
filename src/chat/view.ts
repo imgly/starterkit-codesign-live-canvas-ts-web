@@ -17,6 +17,7 @@ import {
 import { followsAfterScroll, nearBottom } from './follow.js';
 import { markdownHTML } from './markdown.js';
 import { splitAttachments, type Attached } from './attachments.js';
+import { markChoices } from './choices.js';
 import { revealSteps } from './reveal.js';
 import { pillsFor, splitSelection, type Picked } from './selection.js';
 import { splitSuggestions } from './suggestions.js';
@@ -459,7 +460,9 @@ export class ChatView {
             ? { node: prose, text, suggestions: parts.suggestions }
             : undefined;
         if (parts.prose !== '')
-          reveals = reveals.then(() => this.reveal(prose, parts.prose));
+          reveals = reveals
+            .then(() => this.reveal(prose, parts.prose))
+            .then(() => markChoices(prose, (label) => this.on.suggest(label)));
         return reveals;
       },
       file: (file) => {
@@ -583,6 +586,10 @@ export class ChatView {
 
   /** Earlier replies' next steps stay readable but can no longer be sent. */
   private spendChips(keep?: Element): void {
+    for (const choice of this.log.querySelectorAll<HTMLButtonElement>(
+      'button.choice'
+    ))
+      choice.disabled = true;
     for (const next of this.log.querySelectorAll<HTMLElement>('.next')) {
       if (next === keep) continue;
       next.classList.add('spent');
